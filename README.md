@@ -39,10 +39,11 @@ npx --yes @astron-team/skillhub@0.3.1 install 14111
 python3 -m unittest -v test_verifier.py
 
 # 3. Run live local benchmark against Spark-X2.6-4B-Q4_K_M.gguf (requires llama.cpp)
-python3 run_benchmark.py
+SPARK_MODEL_PATH=./models/Spark-X2.6-4B-Q4_K_M.gguf python3 run_benchmark.py
 
-# 4. Rebuild offline interactive replay.html
+# 4. Rebuild offline interactive replay.html & re-verify screenshots via standalone Chrome CDP
 python3 build_replay.py
+node render_walkthrough.mjs
 ```
 
 Open [`replay.html`](./replay.html) directly in any browser to inspect all 8 cases side-by-side (`[DOC]`, `[SOURCE]`, Spark JSON output, reasoning excerpt, and grounding counts).

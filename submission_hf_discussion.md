@@ -27,7 +27,7 @@
   `Spark-X2.6-4B-Q4_K_M.gguf` (`3.30 GB`, SHA-256 `91cb2811aebb47ac916aa619d27d4cdd7f4143106b7917accb8ead4cd7f5cbd9`) from `XHToken/Spark-X2.6-4B`. Spark performs the core semantic comparison step locally over each `[DOC]` vs `[SOURCE]` pair, emitting structured mismatch findings and rule tags.
 - **Other models, tools or services and their roles**:
   - `llama-server` (`llama.cpp 1.1.0`, Apple Metal) serves local inference over loopback HTTP (`127.0.0.1`).
-  - Deterministic Python `unittest` (`test_verifier.py`) + Playwright (`render_walkthrough.mjs`) validate schema decoding, substring grounding, and `replay.html` rendering with zero external runtime dependencies.
+  - Deterministic Python `unittest` (`test_verifier.py`) + zero-dependency standalone Chrome CDP (`render_walkthrough.mjs`) validate schema decoding, substring grounding, and `replay.html` rendering with zero external runtime dependencies.
 
 ## Demo (illustrated walkthrough)
 1. **Live Interactive Evidence Replay (`replay.html` — `case_01_cli_flag_drift`)**:
@@ -66,7 +66,7 @@
 
 ## Contributors and disclosure
 - **Individual entry**: `z121245017-ai` (GitHub: `https://github.com/z121245017-ai`)
-- **How AI assisted development**: Antigravity AI assisted with authoring the deterministic harness, `replay.html`, Playwright verification scripts, and documentation, while all local benchmark runs, failure debugging, and final verification were executed and verified on-device against real `Spark-X2.6-4B-Q4_K_M.gguf` output.
+- **How AI assisted development**: Antigravity AI assisted with authoring the deterministic harness, `replay.html`, standalone CDP verification scripts, and documentation, while all local benchmark runs, failure debugging, and final verification were executed and verified on-device against real `Spark-X2.6-4B-Q4_K_M.gguf` output.
 - **Data and dependency sources and permissions**: All 8 test fixtures in `cases.json` are self-authored de-identified examples; `github/docs-guard` is sourced via SkillHub; all code in the repository is original.
 
 ---

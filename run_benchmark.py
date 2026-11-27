@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """DocsGuard Drift Auditor — Local Spark-X2.6-4B (llama-server) + github/docs-guard + Deterministic Verifier."""
 import json
+import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -11,8 +13,13 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = Path("/Users/zhufan/Documents/Gemini接单/scratch/spark_hack8/models/Spark-X2.6-4B-Q4_K_M.gguf")
-LLAMA_SERVER = "/opt/homebrew/bin/llama-server"
+MODEL_PATH = Path(
+    os.environ.get(
+        "SPARK_MODEL_PATH",
+        str(ROOT / "models" / "Spark-X2.6-4B-Q4_K_M.gguf"),
+    )
+)
+LLAMA_SERVER = os.environ.get("LLAMA_SERVER_BIN") or shutil.which("llama-server") or "llama-server"
 CASES_PATH = ROOT / "cases.json"
 OUT_JSON = ROOT / "benchmark_results.json"
 

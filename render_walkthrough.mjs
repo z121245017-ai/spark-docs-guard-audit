@@ -1,62 +1,151 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-const { chromium } = require('/Users/zhufan/Code/today-qa/web-e2e/node_modules/playwright');
+import { spawn } from 'node:child_process';
 
 const ROOT = import.meta.dirname;
 const ASSETS_DIR = path.join(ROOT, 'assets');
-const REF_DIR = '/Users/zhufan/.gemini/antigravity/brain/f3fb3b42-0c0b-430f-b906-8b733a569011/browser_sandbox/references';
-const CHROME_PATH = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const URL = `file://${path.join(ROOT, 'replay.html')}`;
+const URL = `file://${encodeURI(path.join(ROOT, 'replay.html'))}`;
+
+const CANDIDATE_BROWSERS = [
+  process.env.CHROME_PATH,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Chromium.app/Contents/MacOS/Chromium',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/usr/bin/chromium-browser'
+].filter(Boolean);
+
+function findBrowser() {
+  for (const p of CANDIDATE_BROWSERS) {
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error('No Chrome/Chromium binary found. Set CHROME_PATH env var.');
+}
 
 function assert(cond, msg) {
   if (!cond) throw new Error(`ASSERTION FAILED: ${msg}`);
 }
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function main() {
   fs.mkdirSync(ASSETS_DIR, { recursive: true });
-  fs.mkdirSync(REF_DIR, { recursive: true });
+  const chromeBin = findBrowser();
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'spark-replay-cdp-'));
+  const port = 9510 + Math.floor(Math.random() * 350);
 
-  const browser = await chromium.launch({
-    executablePath: fs.existsSync(CHROME_PATH) ? CHROME_PATH : undefined,
-    headless: true,
-    args: ['--no-sandbox']
-  });
+  const chrome = spawn(
+    chromeBin,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-default-browser-check',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${userDataDir}`,
+      'about:blank'
+    ],
+    { stdio: 'ignore' }
+  );
 
   try {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 1080 }, deviceScaleFactor: 1 });
-    const page = await ctx.newPage();
-    const errs = [];
-    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    page.on('pageerror', (e) => errs.push(String(e)));
+    let targets = null;
+    for (let i = 0; i < 40; i += 1) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+        if (res.ok) {
+          targets = await res.json();
+          if (targets.length > 0) break;
+        }
+      } catch {}
+      await sleep(150);
+    }
+    assert(targets && targets.length > 0, 'Chrome CDP failed to expose a page target');
 
-    await page.goto(URL, { waitUntil: 'load' });
-    await page.waitForTimeout(200);
+    const pageTarget = targets.find((t) => t.type === 'page') || targets[0];
+    const ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      ws.addEventListener('open', resolve);
+      ws.addEventListener('error', reject);
+    });
 
-    const caseCount = await page.locator('.case-btn').count();
-    assert(caseCount === 8, `Expected 8 cases, got ${caseCount}`);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
-    assert(!overflow, 'Horizontal overflow on replay.html');
-    assert(errs.length === 0, `Errors: ${errs.join('; ')}`);
+    let msgId = 0;
+    const pending = new Map();
+    const events = [];
+    ws.addEventListener('message', (ev) => {
+      const data = JSON.parse(ev.data);
+      if (data.id && pending.has(data.id)) {
+        const { resolve, reject } = pending.get(data.id);
+        pending.delete(data.id);
+        if (data.error) reject(new Error(data.error.message));
+        else resolve(data.result);
+      } else if (data.method) {
+        events.push(data);
+      }
+    });
+
+    const send = (method, params = {}) =>
+      new Promise((resolve, reject) => {
+        const id = ++msgId;
+        pending.set(id, { resolve, reject });
+        ws.send(JSON.stringify({ id, method, params }));
+      });
+
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    await send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 1080,
+      deviceScaleFactor: 1,
+      mobile: false
+    });
+
+    await send('Page.navigate', { url: URL });
+    await sleep(600);
+
+    const checkRes = await send('Runtime.evaluate', {
+      expression: `JSON.stringify({
+        caseCount: document.querySelectorAll('.case-btn').length,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 2
+      })`,
+      returnByValue: true
+    });
+    const check = JSON.parse(checkRes.result.value);
+    assert(check.caseCount === 8, `Expected 8 cases, got ${check.caseCount}`);
+    assert(!check.overflow, 'Horizontal overflow on replay.html');
+
+    const exceptions = events.filter((e) => e.method === 'Runtime.exceptionThrown');
+    const consoleErrors = events.filter(
+      (e) => e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error'
+    );
+    assert(exceptions.length === 0 && consoleErrors.length === 0, 'Console or runtime error on replay.html');
 
     // Screenshot 1: Overview (case_01_cli_flag_drift selected)
-    const p1 = path.join(ASSETS_DIR, 'overview.png');
-    await page.screenshot({ path: p1 });
-    fs.copyFileSync(p1, path.join(REF_DIR, 'spark-docs-guard-overview.png'));
+    const shot1 = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(ASSETS_DIR, 'overview.png'), Buffer.from(shot1.data, 'base64'));
 
     // Click case_06 disagreement to capture honest FP analysis
-    await page.locator('.case-btn[data-id="case_06_clean_cli_packager"]').click();
-    await page.waitForTimeout(150);
-    const p2 = path.join(ASSETS_DIR, 'disagreement_case06.png');
-    await page.screenshot({ path: p2 });
-    fs.copyFileSync(p2, path.join(REF_DIR, 'spark-docs-guard-case06.png'));
+    await send('Runtime.evaluate', {
+      expression: `(() => {
+        const btn = document.querySelector('.case-btn[data-id="case_06_clean_cli_packager"]');
+        if (!btn) throw new Error('case_06 button not found');
+        btn.click();
+      })()`,
+      returnByValue: true
+    });
+    await sleep(250);
 
-    await ctx.close();
-    console.log('WALKTHROUGH_PASS: replay.html verified (8 cases, 0 errors, 2 screenshots written).');
+    const shot2 = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(ASSETS_DIR, 'disagreement_case06.png'), Buffer.from(shot2.data, 'base64'));
+
+    ws.close();
+    console.log('WALKTHROUGH_PASS: replay.html verified via standalone CDP (8 cases, 0 errors, 2 screenshots written).');
   } finally {
-    await browser.close();
+    chrome.kill('SIGTERM');
+    await sleep(300);
+    fs.rmSync(userDataDir, { recursive: true, force: true });
   }
 }
 
