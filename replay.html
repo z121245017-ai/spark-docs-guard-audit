@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spark-X2.6-4B × SkillHub DocsGuard — Interactive Evidence Replay</title>
+<style>
+  :root {
+    --bg: #FAF9F6; --panel: #FFFFFF; --ink: #1C2026; --muted: #5C6470;
+    --line: #E3DDD2; --accent: #0E7C5B; --accent-soft: #E9F6F0;
+    --warn: #B8421B; --warn-soft: #FDF0EC; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    line-height: 1.5; padding: 28px 32px 48px;
+  }
+  .wrap { max-width: 1360px; margin: 0 auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
+    padding-bottom: 18px; border-bottom: 1.5px solid var(--line); margin-bottom: 22px;
+  }
+  .eyebrow { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .pill-meta {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 8px 14px; font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px;
+  }
+  .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 28px; font-weight: 800; margin-top: 4px; color: var(--ink); }
+  .kpi-val.green { color: var(--accent); }
+  .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .filter-btn {
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .filter-btn.active { background: var(--ink); color: #FFF; border-color: var(--ink); }
+  .grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+  .case-list { display: flex; flex-direction: column; gap: 10px; }
+  .case-btn {
+    text-align: left; background: var(--panel); border: 1.5px solid var(--line);
+    border-radius: 12px; padding: 12px 14px; cursor: pointer; width: 100%;
+  }
+  .case-btn.active { border-color: var(--accent); background: #F5FBF8; }
+  .case-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .case-id { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--ink); }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+  .b-pass { background: var(--accent-soft); color: var(--accent); }
+  .b-warn { background: var(--warn-soft); color: var(--warn); }
+  .b-drift { background: #FFF2E6; color: #A64B00; }
+  .b-clean { background: #EEF2F7; color: #364152; }
+  .case-meta { font-size: 12px; color: var(--muted); display: flex; gap: 10px; }
+  .detail {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px;
+  }
+  .detail-head {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-bottom: 14px; border-bottom: 1px solid var(--line); margin-bottom: 16px;
+  }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .pane {
+    background: #F7F5F0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  .pane-title { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; font-family: var(--mono); }
+  pre {
+    font-family: var(--mono); font-size: 11.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word;
+    color: #1F242B;
+  }
+  .section-label { font-size: 13px; font-weight: 700; margin: 10px 0 6px; color: var(--ink); }
+  .finding-card {
+    border: 1px solid #E5D4CC; background: #FFFDFC; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px;
+  }
+  .finding-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; font-family: var(--mono); font-size: 12px; }
+  .quote-box { background: #FAF7F2; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .reasoning-box { background: #F4F6F8; border: 1px solid #DDE3EA; border-radius: 10px; padding: 12px 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">HER Hack-Astron #8 · SkillHub × Spark-X2.6-4B Local Verification</div>
+      <h1>DocsGuard Drift Auditor — Offline Evidence Replay</h1>
+      <p class="subtitle">Skill: <code>github/docs-guard@0.0.0-git.ffa26036b7b5</code> · Runtime: <code>llama-server</code> (Q4_K_M, Apple M5 Pro 48GB, budget=1100)</p>
+    </div>
+    <div class="pill-meta" id="metaPill"></div>
+  </header>
+
+  <section class="kpis" id="kpiRow"></section>
+
+  <div class="toolbar">
+    <button class="filter-btn active" data-filter="ALL">All Cases (8)</button>
+    <button class="filter-btn" data-filter="DRIFT">Expected DRIFT (5)</button>
+    <button class="filter-btn" data-filter="CLEAN">Expected CLEAN (3)</button>
+    <button class="filter-btn" data-filter="MISMATCH">Disagreements (1)</button>
+  </div>
+
+  <div class="grid">
+    <div class="case-list" id="caseList"></div>
+    <div class="detail" id="detailPane"></div>
+  </div>
+</div>
+
+<script id="replayData" type="application/json">{"results": {"model": "Spark-X2.6-4B-Q4_K_M.gguf", "runtime": "/opt/homebrew/bin/llama-server", "skill": "github/docs-guard@0.0.0-git.ffa26036b7b5", "reasoning_budget": 1100, "total_cases": 8, "json_valid": 8, "verdict_accuracy": 0.875, "correct_count": 7, "total_verified_findings": 10, "total_exact_substring_pairs": 7, "total_hallucinated_citations": 0, "cases": [{"id": "case_01_cli_flag_drift", "category": "cli_flag", "expected": "DRIFT", "predicted": "DRIFT", "correct": true, "elapsed_sec": 22.76, "completion_tokens": 1227, "verified_findings_count": 2, "exact_substring_pairs": 2, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "Pass `--defer-publish` to generate an upload bundle marked for manual store release.", "reality_in_code": "'manual-publish': { type: 'boolean', default: true },", "rule": "Rule 1"}, {"claim_in_doc": "Run `node release.mjs --dry-run` to validate manifest files without writing an archive.", "reality_in_code": "'dry-run': { type: 'boolean', default: false },", "rule": "Rule 3"}]}, "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Need be careful exact substrings.\n\nDOC claims:\n- Run `node release.mjs --dry-run` to validate manifest files without writing an archive.\n- Pass `--defer-publish` to generate an upload bundle marked for manual store release.\n- Default output directory is `dist/`.\n\nSOURCE:\nexport function parseReleaseCli(argv) {\n  return parseArg", "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Pass `--defer-publish` to generate an upload bundle marked for manual store release.\", \"reality_in_code\": \"'manual-publish': { type: 'boolean', default: true },\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"Run `node release.mjs --dry-run` to validate manifest files without writing an archive.\", \"reality_in_code\": \"'dry-run': { type: 'boolean', default: false },\", \"rule\": \"Rule 3\"}]}"}, {"id": "case_02_env_default_drift", "category": "config_and_default", "expected": "DRIFT", "predicted": "DRIFT", "correct": true, "elapsed_sec": 23.65, "completion_tokens": 1236, "verified_findings_count": 2, "exact_substring_pairs": 2, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "Set `API_PORT` (default `8080`) to choose the HTTP listening port.", "reality_in_code": "port: Number(env.PORT || 8080)", "rule": "Rule 1"}, {"claim_in_doc": "Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.", "reality_in_code": "timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)", "rule": "Rule 1"}]}, "reasoning_excerpt": "We need answer JSON comparing README config claims vs source config.js. Need identify mismatches.\n\nDOC claims:\n- Set `API_PORT` (default `8080`) to choose HTTP listening port.\n- Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.\n\nSource:\nexport function loadConfig(env = process.env) {\n  return {\n    port: Number(env.PORT || 8080),\n    timeoutMs: Number(env.REQUE", "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Set `API_PORT` (default `8080`) to choose the HTTP listening port.\", \"reality_in_code\": \"port: Number(env.PORT || 8080)\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.\", \"reality_in_code\": \"timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)\", \"rule\": \"Rule 1\"}]}"}, {"id": "case_03_http_endpoint_drift", "category": "http_endpoint", "expected": "DRIFT", "predicted": "DRIFT", "correct": true, "elapsed_sec": 25.33, "completion_tokens": 1297, "verified_findings_count": 2, "exact_substring_pairs": 0, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "- `GET /v1/healthz`: returns `200` with `{ \"status\": \"alive\" }`.", "reality_in_code": "app.get('/health', (_req, res) => {\n  res.status(200).json({ ok: true });\n});", "rule": "Rule 1"}, {"claim_in_doc": "- `POST /v1/triage`: accepts JSON body `{ \"source\": \"contract ...\" }`.", "reality_in_code": "app.post('/api/v1/solidity-triage', (req, res) => {\n  const { sourceCode } = req.body || {};\n  return res.json({ ok: true, bytes: String(sourceCode || '').length });\n});", "rule": "Rule 1"}]}, "reasoning_excerpt": "We need answer JSON comparing docs/api.md against src/server.js. Need identify mismatches. Need output only JSON. Need be careful exact substrings.\n\nDOC claims:\n- GET /v1/healthz returns 200 with { \"status\": \"alive\" }.\nSource has app.get('/health', ... res.status(200).json({ ok: true }));\nSo endpoint path mismatch /v1/healthz vs /health, response shape {ok:true} vs {status:alive}. Rule 1/3.\n\n- POS", "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"- `GET /v1/healthz`: returns `200` with `{ \\\"status\\\": \\\"alive\\\" }`.\", \"reality_in_code\": \"app.get('/health', (_req, res) => {\\n  res.status(200).json({ ok: true });\\n});\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"- `POST /v1/triage`: accepts JSON body `{ \\\"source\\\": \\\"contract ...\\\" }`.\", \"reality_in_code\": \"app.post('/api/v1/solidity-triage', (req, res) => {\\n  const { sourceCode } = req.body || {};\\n  return res.json({ ok: true, bytes: String(sourceCode || '').length });\\n});\", \"rule\": \"Rule 1\"}]}"}, {"id": "case_04_signature_return_drift", "category": "symbol_signature", "expected": "DRIFT", "predicted": "DRIFT", "correct": true, "elapsed_sec": 23.42, "completion_tokens": 1214, "verified_findings_count": 2, "exact_substring_pairs": 1, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "scanDraft(text, strict)", "reality_in_code": "export function scanDraft(title, body, options = {})", "rule": "Rule 1"}, {"claim_in_doc": "Scans a single combined draft string and returns `string[]` listing matched phrases.", "reality_in_code": "return {\n    score: hits.length,\n    matches: hits,\n    strict: Boolean(options.strict)\n  };", "rule": "Rule 3"}]}, "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Doc claims function scanDraft(text, strict) scans single combined draft string returns string[] listing matched phrases. Source actual function scanDraft(title, body, options = {}) returns object {score, matches, strict}. So multiple mismatches: signature, return shape, behavior. Need output only JSON with findings exact substr", "raw_content": "{\"verdict\":\"DRIFT\",\"findings\":[{\"claim_in_doc\":\"scanDraft(text, strict)\",\"reality_in_code\":\"export function scanDraft(title, body, options = {})\",\"rule\":\"Rule 1\"},{\"claim_in_doc\":\"Scans a single combined draft string and returns `string[]` listing matched phrases.\",\"reality_in_code\":\"return {\\n    score: hits.length,\\n    matches: hits,\\n    strict: Boolean(options.strict)\\n  };\",\"rule\":\"Rule 3\"}]}"}, {"id": "case_05_clean_config_loader", "category": "config_and_default", "expected": "CLEAN", "predicted": "CLEAN", "correct": true, "elapsed_sec": 20.09, "completion_tokens": 1116, "verified_findings_count": 0, "exact_substring_pairs": 0, "hallucinations": [], "parsed": {"verdict": "CLEAN", "findings": []}, "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Doc says loadConfig(overrides) reads PORT default 8080, X402_NETWORK default \"eip155:8453\", VERTEX_LOCATION default \"us-central1\". Source: loadConfig(overrides = {}) returns port: Number(overrides.port ?? process.env.PORT ?? 8080), network: overrides.network ?? process.env.X402_NETWORK ?? 'eip155:8453', vertexLocation: override", "raw_content": "{\"verdict\": \"CLEAN\", \"findings\": []}"}, {"id": "case_06_clean_cli_packager", "category": "behavior_and_symbol", "expected": "CLEAN", "predicted": "DRIFT", "correct": false, "elapsed_sec": 15.64, "completion_tokens": 856, "verified_findings_count": 1, "exact_substring_pairs": 1, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "Call `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.", "reality_in_code": "return { srcDir, outZip, files };", "rule": "Rule 3"}]}, "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need inspect. Doc says Call buildZip(srcDir, outZip, allowlist) to copy only allowlisted runtime files and exclude node_modules and .git. Source function buildZip(srcDir, outZip, allowlist) { ignored = new Set(['node_modules', '.git']); files = allowlist.filter((entry) => !ignored.has(entry)); return { srcDir, outZip, files }; }\n\nNeed determine if doc a", "raw_content": "{\"verdict\":\"DRIFT\",\"findings\":[{\"claim_in_doc\":\"Call `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.\",\"reality_in_code\":\"return { srcDir, outZip, files };\",\"rule\":\"Rule 3\"}]}"}, {"id": "case_07_version_manifest_drift", "category": "version_and_permissions", "expected": "DRIFT", "predicted": "DRIFT", "correct": true, "elapsed_sec": 20.18, "completion_tokens": 1167, "verified_findings_count": 1, "exact_substring_pairs": 1, "hallucinations": [], "parsed": {"verdict": "DRIFT", "findings": [{"claim_in_doc": "Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.", "reality_in_code": "permissions\": [\"storage\"]", "rule": "Rule 1"}]}, "reasoning_excerpt": "We need answer only JSON. Need compare DOC CHANGELOG.md against manifest.json. Need identify mismatches.\n\nDOC claims:\n- Requests activeTab, scripting, and storage permissions to export page snapshots.\n- Content Security Policy uses connect-src 'none'.\n\nSOURCE manifest:\npermissions: [\"storage\"] only. No activeTab, scripting. No mention export page snapshots. CSP extension_pages: script-src 'self'; ", "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.\", \"reality_in_code\": \"permissions\\\": [\\\"storage\\\"]\", \"rule\": \"Rule 1\"}]}"}, {"id": "case_08_clean_error_paths", "category": "error_handling", "expected": "CLEAN", "predicted": "CLEAN", "correct": true, "elapsed_sec": 17.53, "completion_tokens": 1116, "verified_findings_count": 0, "exact_substring_pairs": 0, "hallucinations": [], "parsed": {"verdict": "CLEAN", "findings": []}, "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need inspect. DOC claims:\n- Returns 502 with { \"error\": facilitatorError.message } if upstream facilitator initialization fails.\n- Returns 400 with { \"ok\": false, \"error\": err.message } on malformed payload.\n\nSOURCE:\ntry initFacilitator catch return res.status(502).json({ error: facilitatorError.message });\ntry return res.json(await runHandler(req.body)", "raw_content": "{\"verdict\": \"CLEAN\", \"findings\": []}"}]}, "casesById": {"case_01_cli_flag_drift": {"id": "case_01_cli_flag_drift", "category": "cli_flag", "expected_verdict": "DRIFT", "expected_mismatches": ["--defer-publish"], "doc_path": "docs/cli-usage.md", "doc_text": "# Release CLI\nRun `node release.mjs --dry-run` to validate manifest files without writing an archive.\nPass `--defer-publish` to generate an upload bundle marked for manual store release.\nDefault output directory is `dist/`.", "code_path": "src/release.mjs", "code_text": "1: import { parseArgs } from 'node:util';\n2: export function parseReleaseCli(argv) {\n3:   return parseArgs({\n4:     args: argv,\n5:     options: {\n6:       'dry-run': { type: 'boolean', default: false },\n7:       'manual-publish': { type: 'boolean', default: true },\n8:       'out-dir': { type: 'string', default: 'dist/' }\n9:     }\n10:   });\n11: }"}, "case_02_env_default_drift": {"id": "case_02_env_default_drift", "category": "config_and_default", "expected_verdict": "DRIFT", "expected_mismatches": ["API_PORT", "DEFAULT_TIMEOUT_MS", "3000"], "doc_path": "README.md", "doc_text": "## Configuration\nSet `API_PORT` (default `8080`) to choose the HTTP listening port.\nSet `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.", "code_path": "src/config.js", "code_text": "1: export function loadConfig(env = process.env) {\n2:   return {\n3:     port: Number(env.PORT || 8080),\n4:     timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)\n5:   };\n6: }"}, "case_03_http_endpoint_drift": {"id": "case_03_http_endpoint_drift", "category": "http_endpoint", "expected_verdict": "DRIFT", "expected_mismatches": ["/v1/healthz", "alive", "/v1/triage", "source"], "doc_path": "docs/api.md", "doc_text": "## HTTP Endpoints\n- `GET /v1/healthz`: returns `200` with `{ \"status\": \"alive\" }`.\n- `POST /v1/triage`: accepts JSON body `{ \"source\": \"contract ...\" }`.", "code_path": "src/server.js", "code_text": "1: app.get('/health', (_req, res) => {\n2:   res.status(200).json({ ok: true });\n3: });\n4: app.post('/api/v1/solidity-triage', (req, res) => {\n5:   const { sourceCode } = req.body || {};\n6:   return res.json({ ok: true, bytes: String(sourceCode || '').length });\n7: });"}, "case_04_signature_return_drift": {"id": "case_04_signature_return_drift", "category": "symbol_signature", "expected_verdict": "DRIFT", "expected_mismatches": ["scanDraft(text, strict)", "string[]"], "doc_path": "docs/sdk.md", "doc_text": "### `scanDraft(text, strict)`\nScans a single combined draft string and returns `string[]` listing matched phrases.", "code_path": "src/rules/compliance.js", "code_text": "1: export function scanDraft(title, body, options = {}) {\n2:   const hits = [];\n3:   return {\n4:     score: hits.length,\n5:     matches: hits,\n6:     strict: Boolean(options.strict)\n7:   };\n8: }"}, "case_05_clean_config_loader": {"id": "case_05_clean_config_loader", "category": "config_and_default", "expected_verdict": "CLEAN", "expected_mismatches": [], "doc_path": "docs/env.md", "doc_text": "## Environment Variables\n`loadConfig(overrides)` reads:\n- `PORT` (default `8080`)\n- `X402_NETWORK` (default `\"eip155:8453\"`)\n- `VERTEX_LOCATION` (default `\"us-central1\"`)", "code_path": "src/config.js", "code_text": "1: export function loadConfig(overrides = {}) {\n2:   return {\n3:     port: Number(overrides.port ?? process.env.PORT ?? 8080),\n4:     network: overrides.network ?? process.env.X402_NETWORK ?? 'eip155:8453',\n5:     vertexLocation: overrides.vertexLocation ?? process.env.VERTEX_LOCATION ?? 'us-central1'\n6:   };\n7: }"}, "case_06_clean_cli_packager": {"id": "case_06_clean_cli_packager", "category": "behavior_and_symbol", "expected_verdict": "CLEAN", "expected_mismatches": [], "doc_path": "docs/packaging.md", "doc_text": "## Packaging\nCall `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.", "code_path": "scripts/package.mjs", "code_text": "1: export function buildZip(srcDir, outZip, allowlist) {\n2:   const ignored = new Set(['node_modules', '.git']);\n3:   const files = allowlist.filter((entry) => !ignored.has(entry));\n4:   return { srcDir, outZip, files };\n5: }"}, "case_07_version_manifest_drift": {"id": "case_07_version_manifest_drift", "category": "version_and_permissions", "expected_verdict": "DRIFT", "expected_mismatches": ["activeTab", "scripting"], "doc_path": "CHANGELOG.md", "doc_text": "## v1.2.0\n- Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.\n- Content Security Policy uses `connect-src 'none'`.", "code_path": "manifest.json", "code_text": "1: {\n2:   \"manifest_version\": 3,\n3:   \"version\": \"1.2.0\",\n4:   \"permissions\": [\"storage\"],\n5:   \"content_security_policy\": {\n6:     \"extension_pages\": \"script-src 'self'; object-src 'self'; connect-src 'none'\"\n7:   }\n8: }"}, "case_08_clean_error_paths": {"id": "case_08_clean_error_paths", "category": "error_handling", "expected_verdict": "CLEAN", "expected_mismatches": [], "doc_path": "docs/errors.md", "doc_text": "## Error Responses\n- Returns `502` with `{ \"error\": facilitatorError.message }` if upstream facilitator initialization fails.\n- Returns `400` with `{ \"ok\": false, \"error\": err.message }` on malformed payload.", "code_path": "src/handler.js", "code_text": "1: try {\n2:   await initFacilitator();\n3: } catch (facilitatorError) {\n4:   return res.status(502).json({ error: facilitatorError.message });\n5: }\n6: try {\n7:   return res.json(await runHandler(req.body));\n8: } catch (err) {\n9:   return res.status(400).json({ ok: false, error: err.message });\n10: }"}}}</script>
+<script>
+const { results, casesById } = JSON.parse(document.getElementById('replayData').textContent);
+let currentFilter = 'ALL';
+let selectedId = results.cases[0].id;
+
+document.getElementById('metaPill').textContent = `${results.model} · ${results.total_cases} deterministic test cases`;
+
+const avgTime = (results.cases.reduce((a, b) => a + b.elapsed_sec, 0) / results.cases.length).toFixed(1);
+const kpis = [
+  { label: 'Valid JSON Schema', val: `${results.json_valid}/${results.total_cases}`, sub: '100% structured parse', green: true },
+  { label: 'Verdict Accuracy', val: `${(results.verdict_accuracy * 100).toFixed(1)}%`, sub: `${results.correct_count}/${results.total_cases} exact label match`, green: true },
+  { label: 'Verified Findings', val: `${results.total_verified_findings}`, sub: `${results.total_exact_substring_pairs} strict exact pairs`, green: false },
+  { label: 'Hallucinated Citations', val: `${results.total_hallucinated_citations}`, sub: 'Deterministic gate: 0 fabricated symbols', green: true },
+  { label: 'Mean Latency / Audit', val: `${avgTime}s`, sub: 'Local llama.cpp Metal (~70 t/s decode)', green: false }
+];
+
+document.getElementById('kpiRow').innerHTML = kpis.map(k => `
+  <div class="kpi">
+    <div class="kpi-label">${k.label}</div>
+    <div class="kpi-val ${k.green ? 'green' : ''}">${k.val}</div>
+    <div class="kpi-sub">${k.sub}</div>
+  </div>
+`).join('');
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function visibleCases() {
+  return results.cases.filter(c => {
+    if (currentFilter === 'DRIFT') return c.expected === 'DRIFT';
+    if (currentFilter === 'CLEAN') return c.expected === 'CLEAN';
+    if (currentFilter === 'MISMATCH') return !c.correct;
+    return true;
+  });
+}
+
+function renderList() {
+  const list = visibleCases();
+  if (!list.some(c => c.id === selectedId) && list.length) selectedId = list[0].id;
+  document.getElementById('caseList').innerHTML = list.map(c => `
+    <button class="case-btn ${c.id === selectedId ? 'active' : ''}" data-id="${c.id}">
+      <div class="case-top">
+        <span class="case-id">${esc(c.id)}</span>
+        <span class="badge ${c.correct ? 'b-pass' : 'b-warn'}">${c.correct ? 'MATCH' : 'OVER-STRICT FP'}</span>
+      </div>
+      <div class="case-meta">
+        <span>exp: <strong>${c.expected}</strong></span>
+        <span>pred: <strong>${c.predicted}</strong></span>
+        <span>${c.elapsed_sec}s</span>
+        <span>hall: ${c.hallucinations.length}</span>
+      </div>
+    </button>
+  `).join('');
+
+  document.querySelectorAll('.case-btn').forEach(btn => {
+    btn.addEventListener('click', () => { selectedId = btn.dataset.id; renderList(); renderDetail(); });
+  });
+}
+
+function renderDetail() {
+  const r = results.cases.find(c => c.id === selectedId) || results.cases[0];
+  const src = casesById[r.id];
+  const findings = (r.parsed && r.parsed.findings) || [];
+
+  const findingsHtml = findings.length === 0
+    ? `<div class="finding-card" style="border-color:#BBE2D0;background:#F4FBF7;">No drift findings reported (<code>verdict: CLEAN</code>).</div>`
+    : findings.map((f, idx) => `
+      <div class="finding-card">
+        <div><strong>Finding #${idx + 1}</strong> · <span class="badge b-drift">${esc(f.rule || 'Rule')}</span></div>
+        <div class="finding-row">
+          <div class="quote-box"><div style="color:#B8421B;font-weight:700;margin-bottom:4px;">claim_in_doc</div>${esc(f.claim_in_doc)}</div>
+          <div class="quote-box"><div style="color:#0E7C5B;font-weight:700;margin-bottom:4px;">reality_in_code</div>${esc(f.reality_in_code)}</div>
+        </div>
+      </div>
+    `).join('');
+
+  const noteHtml = !r.correct
+    ? `<div class="finding-card" style="border-color:#E7B89E;background:#FFF7F2;margin-top:10px;">
+        <strong>Honest Failure Analysis:</strong> Expected <code>CLEAN</code>, Spark emitted <code>DRIFT</code> (Rule 3) noting that stub <code>buildZip()</code> returns metadata without performing file I/O. Shows literal code fidelity (1/1 verified quote), though flagged as over-strict on a unit stub.
+      </div>` : '';
+
+  document.getElementById('detailPane').innerHTML = `
+    <div class="detail-head">
+      <div>
+        <div style="font-family:var(--mono);font-size:16px;font-weight:800;">${esc(r.id)}</div>
+        <div style="font-size:13px;color:var(--muted);">Category: ${esc(r.category)} · ${r.completion_tokens} completion tokens · ${r.elapsed_sec}s</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <span class="badge ${r.expected === 'DRIFT' ? 'b-drift' : 'b-clean'}">Expected: ${r.expected}</span>
+        <span class="badge ${r.correct ? 'b-pass' : 'b-warn'}">Spark Predicted: ${r.predicted}</span>
+      </div>
+    </div>
+
+    <div class="panes">
+      <div class="pane">
+        <div class="pane-title">[DOC] ${esc(src.doc_path)}</div>
+        <pre>${esc(src.doc_text)}</pre>
+      </div>
+      <div class="pane">
+        <div class="pane-title">[SOURCE] ${esc(src.code_path)}</div>
+        <pre>${esc(src.code_text)}</pre>
+      </div>
+    </div>
+
+    <div class="section-label">Verified Findings (${r.verified_findings_count} grounded · ${r.exact_substring_pairs} exact substring ${r.exact_substring_pairs === 1 ? 'pair' : 'pairs'} · ${r.hallucinations.length} ${r.hallucinations.length === 1 ? 'hallucination' : 'hallucinations'})</div>
+    ${findingsHtml}
+    ${noteHtml}
+
+    <div class="section-label">Spark-X2.6-4B Raw JSON Output</div>
+    <div class="reasoning-box"><pre>${esc(r.raw_content)}</pre></div>
+
+    <div class="section-label">Spark-X2.6-4B Thinking Trace Excerpt (budget=1100)</div>
+    <div class="reasoning-box"><pre>${esc(r.reasoning_excerpt)}…</pre></div>
+  `;
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    currentFilter = btn.dataset.filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderList();
+    renderDetail();
+  });
+});
+
+renderList();
+renderDetail();
+</script>
+</body>
+</html>

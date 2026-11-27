@@ -1,0 +1,82 @@
+[
+  {
+    "id": "case_01_cli_flag_drift",
+    "category": "cli_flag",
+    "expected_verdict": "DRIFT",
+    "expected_mismatches": ["--defer-publish"],
+    "doc_path": "docs/cli-usage.md",
+    "doc_text": "# Release CLI\nRun `node release.mjs --dry-run` to validate manifest files without writing an archive.\nPass `--defer-publish` to generate an upload bundle marked for manual store release.\nDefault output directory is `dist/`.",
+    "code_path": "src/release.mjs",
+    "code_text": "1: import { parseArgs } from 'node:util';\n2: export function parseReleaseCli(argv) {\n3:   return parseArgs({\n4:     args: argv,\n5:     options: {\n6:       'dry-run': { type: 'boolean', default: false },\n7:       'manual-publish': { type: 'boolean', default: true },\n8:       'out-dir': { type: 'string', default: 'dist/' }\n9:     }\n10:   });\n11: }"
+  },
+  {
+    "id": "case_02_env_default_drift",
+    "category": "config_and_default",
+    "expected_verdict": "DRIFT",
+    "expected_mismatches": ["API_PORT", "DEFAULT_TIMEOUT_MS", "3000"],
+    "doc_path": "README.md",
+    "doc_text": "## Configuration\nSet `API_PORT` (default `8080`) to choose the HTTP listening port.\nSet `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.",
+    "code_path": "src/config.js",
+    "code_text": "1: export function loadConfig(env = process.env) {\n2:   return {\n3:     port: Number(env.PORT || 8080),\n4:     timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)\n5:   };\n6: }"
+  },
+  {
+    "id": "case_03_http_endpoint_drift",
+    "category": "http_endpoint",
+    "expected_verdict": "DRIFT",
+    "expected_mismatches": ["/v1/healthz", "alive", "/v1/triage", "source"],
+    "doc_path": "docs/api.md",
+    "doc_text": "## HTTP Endpoints\n- `GET /v1/healthz`: returns `200` with `{ \"status\": \"alive\" }`.\n- `POST /v1/triage`: accepts JSON body `{ \"source\": \"contract ...\" }`.",
+    "code_path": "src/server.js",
+    "code_text": "1: app.get('/health', (_req, res) => {\n2:   res.status(200).json({ ok: true });\n3: });\n4: app.post('/api/v1/solidity-triage', (req, res) => {\n5:   const { sourceCode } = req.body || {};\n6:   return res.json({ ok: true, bytes: String(sourceCode || '').length });\n7: });"
+  },
+  {
+    "id": "case_04_signature_return_drift",
+    "category": "symbol_signature",
+    "expected_verdict": "DRIFT",
+    "expected_mismatches": ["scanDraft(text, strict)", "string[]"],
+    "doc_path": "docs/sdk.md",
+    "doc_text": "### `scanDraft(text, strict)`\nScans a single combined draft string and returns `string[]` listing matched phrases.",
+    "code_path": "src/rules/compliance.js",
+    "code_text": "1: export function scanDraft(title, body, options = {}) {\n2:   const hits = [];\n3:   return {\n4:     score: hits.length,\n5:     matches: hits,\n6:     strict: Boolean(options.strict)\n7:   };\n8: }"
+  },
+  {
+    "id": "case_05_clean_config_loader",
+    "category": "config_and_default",
+    "expected_verdict": "CLEAN",
+    "expected_mismatches": [],
+    "doc_path": "docs/env.md",
+    "doc_text": "## Environment Variables\n`loadConfig(overrides)` reads:\n- `PORT` (default `8080`)\n- `X402_NETWORK` (default `\"eip155:8453\"`)\n- `VERTEX_LOCATION` (default `\"us-central1\"`)",
+    "code_path": "src/config.js",
+    "code_text": "1: export function loadConfig(overrides = {}) {\n2:   return {\n3:     port: Number(overrides.port ?? process.env.PORT ?? 8080),\n4:     network: overrides.network ?? process.env.X402_NETWORK ?? 'eip155:8453',\n5:     vertexLocation: overrides.vertexLocation ?? process.env.VERTEX_LOCATION ?? 'us-central1'\n6:   };\n7: }"
+  },
+  {
+    "id": "case_06_clean_cli_packager",
+    "category": "behavior_and_symbol",
+    "expected_verdict": "CLEAN",
+    "expected_mismatches": [],
+    "doc_path": "docs/packaging.md",
+    "doc_text": "## Packaging\nCall `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.",
+    "code_path": "scripts/package.mjs",
+    "code_text": "1: export function buildZip(srcDir, outZip, allowlist) {\n2:   const ignored = new Set(['node_modules', '.git']);\n3:   const files = allowlist.filter((entry) => !ignored.has(entry));\n4:   return { srcDir, outZip, files };\n5: }"
+  },
+  {
+    "id": "case_07_version_manifest_drift",
+    "category": "version_and_permissions",
+    "expected_verdict": "DRIFT",
+    "expected_mismatches": ["activeTab", "scripting"],
+    "doc_path": "CHANGELOG.md",
+    "doc_text": "## v1.2.0\n- Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.\n- Content Security Policy uses `connect-src 'none'`.",
+    "code_path": "manifest.json",
+    "code_text": "1: {\n2:   \"manifest_version\": 3,\n3:   \"version\": \"1.2.0\",\n4:   \"permissions\": [\"storage\"],\n5:   \"content_security_policy\": {\n6:     \"extension_pages\": \"script-src 'self'; object-src 'self'; connect-src 'none'\"\n7:   }\n8: }"
+  },
+  {
+    "id": "case_08_clean_error_paths",
+    "category": "error_handling",
+    "expected_verdict": "CLEAN",
+    "expected_mismatches": [],
+    "doc_path": "docs/errors.md",
+    "doc_text": "## Error Responses\n- Returns `502` with `{ \"error\": facilitatorError.message }` if upstream facilitator initialization fails.\n- Returns `400` with `{ \"ok\": false, \"error\": err.message }` on malformed payload.",
+    "code_path": "src/handler.js",
+    "code_text": "1: try {\n2:   await initFacilitator();\n3: } catch (facilitatorError) {\n4:   return res.status(502).json({ error: facilitatorError.message });\n5: }\n6: try {\n7:   return res.json(await runHandler(req.body));\n8: } catch (err) {\n9:   return res.status(400).json({ ok: false, error: err.message });\n10: }"
+  }
+]

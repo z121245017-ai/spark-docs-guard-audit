@@ -1,0 +1,215 @@
+{
+  "model": "Spark-X2.6-4B-Q4_K_M.gguf",
+  "runtime": "/opt/homebrew/bin/llama-server",
+  "skill": "github/docs-guard@0.0.0-git.ffa26036b7b5",
+  "reasoning_budget": 1100,
+  "total_cases": 8,
+  "json_valid": 8,
+  "verdict_accuracy": 0.875,
+  "correct_count": 7,
+  "total_verified_findings": 10,
+  "total_exact_substring_pairs": 7,
+  "total_hallucinated_citations": 0,
+  "cases": [
+    {
+      "id": "case_01_cli_flag_drift",
+      "category": "cli_flag",
+      "expected": "DRIFT",
+      "predicted": "DRIFT",
+      "correct": true,
+      "elapsed_sec": 22.76,
+      "completion_tokens": 1227,
+      "verified_findings_count": 2,
+      "exact_substring_pairs": 2,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "Pass `--defer-publish` to generate an upload bundle marked for manual store release.",
+            "reality_in_code": "'manual-publish': { type: 'boolean', default: true },",
+            "rule": "Rule 1"
+          },
+          {
+            "claim_in_doc": "Run `node release.mjs --dry-run` to validate manifest files without writing an archive.",
+            "reality_in_code": "'dry-run': { type: 'boolean', default: false },",
+            "rule": "Rule 3"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Need be careful exact substrings.\n\nDOC claims:\n- Run `node release.mjs --dry-run` to validate manifest files without writing an archive.\n- Pass `--defer-publish` to generate an upload bundle marked for manual store release.\n- Default output directory is `dist/`.\n\nSOURCE:\nexport function parseReleaseCli(argv) {\n  return parseArg",
+      "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Pass `--defer-publish` to generate an upload bundle marked for manual store release.\", \"reality_in_code\": \"'manual-publish': { type: 'boolean', default: true },\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"Run `node release.mjs --dry-run` to validate manifest files without writing an archive.\", \"reality_in_code\": \"'dry-run': { type: 'boolean', default: false },\", \"rule\": \"Rule 3\"}]}"
+    },
+    {
+      "id": "case_02_env_default_drift",
+      "category": "config_and_default",
+      "expected": "DRIFT",
+      "predicted": "DRIFT",
+      "correct": true,
+      "elapsed_sec": 23.65,
+      "completion_tokens": 1236,
+      "verified_findings_count": 2,
+      "exact_substring_pairs": 2,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "Set `API_PORT` (default `8080`) to choose the HTTP listening port.",
+            "reality_in_code": "port: Number(env.PORT || 8080)",
+            "rule": "Rule 1"
+          },
+          {
+            "claim_in_doc": "Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.",
+            "reality_in_code": "timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)",
+            "rule": "Rule 1"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer JSON comparing README config claims vs source config.js. Need identify mismatches.\n\nDOC claims:\n- Set `API_PORT` (default `8080`) to choose HTTP listening port.\n- Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.\n\nSource:\nexport function loadConfig(env = process.env) {\n  return {\n    port: Number(env.PORT || 8080),\n    timeoutMs: Number(env.REQUE",
+      "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Set `API_PORT` (default `8080`) to choose the HTTP listening port.\", \"reality_in_code\": \"port: Number(env.PORT || 8080)\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"Set `DEFAULT_TIMEOUT_MS` (default `3000` ms) to control upstream facilitator timeouts.\", \"reality_in_code\": \"timeoutMs: Number(env.REQUEST_TIMEOUT_MS || 10000)\", \"rule\": \"Rule 1\"}]}"
+    },
+    {
+      "id": "case_03_http_endpoint_drift",
+      "category": "http_endpoint",
+      "expected": "DRIFT",
+      "predicted": "DRIFT",
+      "correct": true,
+      "elapsed_sec": 25.33,
+      "completion_tokens": 1297,
+      "verified_findings_count": 2,
+      "exact_substring_pairs": 0,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "- `GET /v1/healthz`: returns `200` with `{ \"status\": \"alive\" }`.",
+            "reality_in_code": "app.get('/health', (_req, res) => {\n  res.status(200).json({ ok: true });\n});",
+            "rule": "Rule 1"
+          },
+          {
+            "claim_in_doc": "- `POST /v1/triage`: accepts JSON body `{ \"source\": \"contract ...\" }`.",
+            "reality_in_code": "app.post('/api/v1/solidity-triage', (req, res) => {\n  const { sourceCode } = req.body || {};\n  return res.json({ ok: true, bytes: String(sourceCode || '').length });\n});",
+            "rule": "Rule 1"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer JSON comparing docs/api.md against src/server.js. Need identify mismatches. Need output only JSON. Need be careful exact substrings.\n\nDOC claims:\n- GET /v1/healthz returns 200 with { \"status\": \"alive\" }.\nSource has app.get('/health', ... res.status(200).json({ ok: true }));\nSo endpoint path mismatch /v1/healthz vs /health, response shape {ok:true} vs {status:alive}. Rule 1/3.\n\n- POS",
+      "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"- `GET /v1/healthz`: returns `200` with `{ \\\"status\\\": \\\"alive\\\" }`.\", \"reality_in_code\": \"app.get('/health', (_req, res) => {\\n  res.status(200).json({ ok: true });\\n});\", \"rule\": \"Rule 1\"}, {\"claim_in_doc\": \"- `POST /v1/triage`: accepts JSON body `{ \\\"source\\\": \\\"contract ...\\\" }`.\", \"reality_in_code\": \"app.post('/api/v1/solidity-triage', (req, res) => {\\n  const { sourceCode } = req.body || {};\\n  return res.json({ ok: true, bytes: String(sourceCode || '').length });\\n});\", \"rule\": \"Rule 1\"}]}"
+    },
+    {
+      "id": "case_04_signature_return_drift",
+      "category": "symbol_signature",
+      "expected": "DRIFT",
+      "predicted": "DRIFT",
+      "correct": true,
+      "elapsed_sec": 23.42,
+      "completion_tokens": 1214,
+      "verified_findings_count": 2,
+      "exact_substring_pairs": 1,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "scanDraft(text, strict)",
+            "reality_in_code": "export function scanDraft(title, body, options = {})",
+            "rule": "Rule 1"
+          },
+          {
+            "claim_in_doc": "Scans a single combined draft string and returns `string[]` listing matched phrases.",
+            "reality_in_code": "return {\n    score: hits.length,\n    matches: hits,\n    strict: Boolean(options.strict)\n  };",
+            "rule": "Rule 3"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Doc claims function scanDraft(text, strict) scans single combined draft string returns string[] listing matched phrases. Source actual function scanDraft(title, body, options = {}) returns object {score, matches, strict}. So multiple mismatches: signature, return shape, behavior. Need output only JSON with findings exact substr",
+      "raw_content": "{\"verdict\":\"DRIFT\",\"findings\":[{\"claim_in_doc\":\"scanDraft(text, strict)\",\"reality_in_code\":\"export function scanDraft(title, body, options = {})\",\"rule\":\"Rule 1\"},{\"claim_in_doc\":\"Scans a single combined draft string and returns `string[]` listing matched phrases.\",\"reality_in_code\":\"return {\\n    score: hits.length,\\n    matches: hits,\\n    strict: Boolean(options.strict)\\n  };\",\"rule\":\"Rule 3\"}]}"
+    },
+    {
+      "id": "case_05_clean_config_loader",
+      "category": "config_and_default",
+      "expected": "CLEAN",
+      "predicted": "CLEAN",
+      "correct": true,
+      "elapsed_sec": 20.09,
+      "completion_tokens": 1116,
+      "verified_findings_count": 0,
+      "exact_substring_pairs": 0,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "CLEAN",
+        "findings": []
+      },
+      "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need identify mismatches. Doc says loadConfig(overrides) reads PORT default 8080, X402_NETWORK default \"eip155:8453\", VERTEX_LOCATION default \"us-central1\". Source: loadConfig(overrides = {}) returns port: Number(overrides.port ?? process.env.PORT ?? 8080), network: overrides.network ?? process.env.X402_NETWORK ?? 'eip155:8453', vertexLocation: override",
+      "raw_content": "{\"verdict\": \"CLEAN\", \"findings\": []}"
+    },
+    {
+      "id": "case_06_clean_cli_packager",
+      "category": "behavior_and_symbol",
+      "expected": "CLEAN",
+      "predicted": "DRIFT",
+      "correct": false,
+      "elapsed_sec": 15.64,
+      "completion_tokens": 856,
+      "verified_findings_count": 1,
+      "exact_substring_pairs": 1,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "Call `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.",
+            "reality_in_code": "return { srcDir, outZip, files };",
+            "rule": "Rule 3"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need inspect. Doc says Call buildZip(srcDir, outZip, allowlist) to copy only allowlisted runtime files and exclude node_modules and .git. Source function buildZip(srcDir, outZip, allowlist) { ignored = new Set(['node_modules', '.git']); files = allowlist.filter((entry) => !ignored.has(entry)); return { srcDir, outZip, files }; }\n\nNeed determine if doc a",
+      "raw_content": "{\"verdict\":\"DRIFT\",\"findings\":[{\"claim_in_doc\":\"Call `buildZip(srcDir, outZip, allowlist)` to copy only allowlisted runtime files and exclude `node_modules` and `.git`.\",\"reality_in_code\":\"return { srcDir, outZip, files };\",\"rule\":\"Rule 3\"}]}"
+    },
+    {
+      "id": "case_07_version_manifest_drift",
+      "category": "version_and_permissions",
+      "expected": "DRIFT",
+      "predicted": "DRIFT",
+      "correct": true,
+      "elapsed_sec": 20.18,
+      "completion_tokens": 1167,
+      "verified_findings_count": 1,
+      "exact_substring_pairs": 1,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "DRIFT",
+        "findings": [
+          {
+            "claim_in_doc": "Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.",
+            "reality_in_code": "permissions\": [\"storage\"]",
+            "rule": "Rule 1"
+          }
+        ]
+      },
+      "reasoning_excerpt": "We need answer only JSON. Need compare DOC CHANGELOG.md against manifest.json. Need identify mismatches.\n\nDOC claims:\n- Requests activeTab, scripting, and storage permissions to export page snapshots.\n- Content Security Policy uses connect-src 'none'.\n\nSOURCE manifest:\npermissions: [\"storage\"] only. No activeTab, scripting. No mention export page snapshots. CSP extension_pages: script-src 'self'; ",
+      "raw_content": "{\"verdict\": \"DRIFT\", \"findings\": [{\"claim_in_doc\": \"Requests `activeTab`, `scripting`, and `storage` permissions to export page snapshots.\", \"reality_in_code\": \"permissions\\\": [\\\"storage\\\"]\", \"rule\": \"Rule 1\"}]}"
+    },
+    {
+      "id": "case_08_clean_error_paths",
+      "category": "error_handling",
+      "expected": "CLEAN",
+      "predicted": "CLEAN",
+      "correct": true,
+      "elapsed_sec": 17.53,
+      "completion_tokens": 1116,
+      "verified_findings_count": 0,
+      "exact_substring_pairs": 0,
+      "hallucinations": [],
+      "parsed": {
+        "verdict": "CLEAN",
+        "findings": []
+      },
+      "reasoning_excerpt": "We need answer JSON comparing doc vs source. Need inspect. DOC claims:\n- Returns 502 with { \"error\": facilitatorError.message } if upstream facilitator initialization fails.\n- Returns 400 with { \"ok\": false, \"error\": err.message } on malformed payload.\n\nSOURCE:\ntry initFacilitator catch return res.status(502).json({ error: facilitatorError.message });\ntry return res.json(await runHandler(req.body)",
+      "raw_content": "{\"verdict\": \"CLEAN\", \"findings\": []}"
+    }
+  ]
+}
